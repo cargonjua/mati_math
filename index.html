@@ -64,6 +64,19 @@ var rnd=function(a,b){return Math.floor(Math.random()*(b-a+1))+a};
 var choice=function(a){return a[Math.floor(Math.random()*a.length)]};
 function shuffle(a){var c=a.slice();for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=c[i];c[i]=c[j];c[j]=t}return c}
 
+/* ---------- helpers para MÚLTIPLOS Y DIVISORES ---------- */
+function esPrimo(n){if(n<2)return false;for(var i=2;i*i<=n;i++)if(n%i===0)return false;return true}
+function divisores(n){var ds=[];for(var i=1;i<=n;i++)if(n%i===0)ds.push(i);return ds}
+function numDivisores(n){return divisores(n).length}
+function mayorDivisorPropio(n){var ds=divisores(n);return ds[ds.length-2]}
+function mcd(a,b){while(b!==0){var t=b;b=a%b;a=t}return a}
+function mcm(a,b){return a/mcd(a,b)*b}
+function primoEn(min,max){var p=[];for(var i=min;i<=max;i++)if(esPrimo(i))p.push(i);return p.length?choice(p):min}
+function compositosCerca(p,n){var out=[],seen={},k=1;
+  function add(x){if(x>=4&&!esPrimo(x)&&x!==p&&!seen[x]){seen[x]=1;out.push(x)}}
+  while(out.length<n){add(p+k);add(p-k);k++;}
+  return out.slice(0,n)}
+
 /* ---------- SUMAS (10 niveles) ---------- */
 var SU=[];
 SU.push(function(){ // N1: 2 cifras sin llevar
@@ -274,12 +287,133 @@ DI.push(function(){var d=rnd(5,12),q=rnd(9,29),r=rnd(1,d-1),n=d*q+r;
     ex:n+" ÷ "+d+": "+d+" × "+q+" = "+(d*q)+", resto "+r+" → <b>"+ok+"</b>.",
     pi:"Nivel final: el resto siempre es menor que "+d+"."}});
 
+/* ---------- MÚLTIPLOS Y DIVISORES (10 niveles, ~11 años) ---------- */
+var MD=[];
+MD.push(function(){ // N1: el n-ésimo múltiplo
+  var n=rnd(3,10),x=rnd(2,12),v=n*x;
+  return{en:"¿Cuál es el "+n+".º múltiplo de "+x+"?",ok:String(v),d:[v-x,v+x,v-1,v+1,v-2],
+    ex:"Los múltiplos de "+x+" son: "+x+", "+(2*x)+", "+(3*x)+" … El "+n+".º es "+n+"×"+x+" = <b>"+v+"</b>.",
+    pi:"Multiplica "+x+" × "+n+"."}});
+MD.push(function(){ // N2: cuántos divisores tiene un número
+  var x=rnd(12,60),v=numDivisores(x),ds=divisores(x);
+  return{en:"¿Cuántos divisores tiene "+x+"?",ok:String(v),d:[Math.max(1,v-1),v+1,Math.max(1,v-2),v+2,v+3],
+    ex:"Los divisores de "+x+" son: "+ds.join(", ")+". En total tiene <b>"+v+"</b> divisores.",
+    pi:"Un divisor divide a "+x+" exacto, sin resto."}});
+MD.push(function(){ // N3: mayor divisor propio (distinto del número)
+  var x=rnd(12,100);while(esPrimo(x))x++;
+  var v=mayorDivisorPropio(x),ds=divisores(x);
+  return{en:"¿Cuál es el mayor divisor de "+x+" menor que "+x+"?",ok:String(v),d:[v+1,Math.max(1,v-1),v+2,x,v+5],
+    ex:"Los divisores de "+x+" son: "+ds.join(", ")+". El mayor divisor menor que "+x+" es <b>"+v+"</b>.",
+    pi:"Busca el divisor más grande que no sea el propio "+x+"."}});
+MD.push(function(){ // N4: reconocer un número primo
+  var p=primoEn(2,50),d=compositosCerca(p,6);
+  return{en:"¿Cuál de estos números es primo?",ok:String(p),d:d,
+    ex:p+" es primo: solo se divide exactamente entre 1 y <b>"+p+"</b>.",
+    pi:"Un número primo tiene exactamente dos divisores: el 1 y sí mismo."}});
+MD.push(function(){ // N5: máximo común divisor (MCD)
+  var a=rnd(12,60),b=rnd(12,60),v=mcd(a,b);
+  return{en:"¿Cuál es el máximo común divisor de "+a+" y "+b+"?",ok:String(v),d:[v+1,Math.max(1,v-1),v+2,Math.max(1,v-2),a<b?a:b],
+    ex:"Divisores de "+a+": "+divisores(a).join(", ")+". Divisores de "+b+": "+divisores(b).join(", ")+". El mayor común es <b>"+v+"</b>.",
+    pi:"Lista los divisores de cada número y quédate con el más grande que repiten."}});
+MD.push(function(){ // N6: mínimo común múltiplo (MCM)
+  var a=rnd(2,20),b=rnd(2,20),v=mcm(a,b);
+  return{en:"¿Cuál es el mínimo común múltiplo de "+a+" y "+b+"?",ok:String(v),d:[v+1,v-1,a*b,v+2,Math.max(1,v-2)],
+    ex:"Múltiplos de "+a+": "+a+", "+(2*a)+", "+(3*a)+" … Múltiplos de "+b+": "+b+", "+(2*b)+", "+(3*b)+" … El primero que coincide es <b>"+v+"</b>.",
+    pi:"Lista múltiplos de cada número hasta encontrar el primero que sea igual."}});
+MD.push(function(){ // N7: primer múltiplo de X mayor que Y
+  var x=rnd(3,12),y=rnd(30,120),v=x*(Math.floor(y/x)+1);
+  return{en:"¿Cuál es el primer múltiplo de "+x+" mayor que "+y+"?",ok:String(v),d:[v-x,v+x,v-1,v+1,y],
+    ex:"Múltiplos de "+x+" cerca de "+y+": "+(v-x)+", "+v+". Como "+(v-x)+" ≤ "+y+", el primer múltiplo mayor que "+y+" es <b>"+v+"</b>.",
+    pi:"Divide "+y+" entre "+x+", sube al número entero siguiente y multiplica por "+x+"."}});
+MD.push(function(){ // N8: resto de la división (resto 0 = es múltiplo)
+  var x=rnd(30,200),y=rnd(2,12),v=x%y;
+  return{en:"¿Cuál es el resto de "+x+" ÷ "+y+"?",ok:String(v),d:[v+1,Math.max(0,v-1),v+2,y-1,Math.max(0,v-2)],
+    ex:x+" = "+y+" × "+Math.floor(x/y)+" + "+v+". Resto <b>"+v+"</b>."+(v===0?" Así "+y+" es divisor de "+x+" (y "+x+" es múltiplo de "+y+").":""),
+    pi:"Si el resto es 0, divide exacto: "+y+" es divisor de "+x+"."}});
+MD.push(function(){ // N9: MCD con números más grandes
+  var a=rnd(50,150),b=rnd(50,150),v=mcd(a,b);
+  return{en:"¿Cuál es el máximo común divisor de "+a+" y "+b+"?",ok:String(v),d:[v+1,Math.max(1,v-1),v+2,Math.max(1,v-2),a<b?a:b],
+    ex:"El máximo común divisor de "+a+" y "+b+" es <b>"+v+"</b>.",
+    pi:"Busca el mayor número que divide a ambos sin dejar resto."}});
+MD.push(function(){ // N10: MCM con números más grandes
+  var a=rnd(12,40),b=rnd(12,40),v=mcm(a,b);
+  return{en:"¿Cuál es el mínimo común múltiplo de "+a+" y "+b+"?",ok:String(v),d:[v+1,v-1,a*b,v+2,Math.max(1,v-2)],
+    ex:"El mínimo común múltiplo de "+a+" y "+b+" es <b>"+v+"</b>.",
+    pi:"Es el menor múltiplo que comparten ambos números."}});
+
+/* ---------- JERARQUÍA DE OPERACIONES (10 niveles, ~11 años) ---------- */
+var JO=[];
+JO.push(function(){ // N1: paréntesis con suma, luego multiplicación
+  var a=rnd(2,9),b=rnd(2,9),c=rnd(2,9),v=(a+b)*c;
+  return{en:"("+a+" + "+b+") × "+c,ok:String(v),d:[v+c,v-c,v+a,v-a],
+    ex:"Primero el paréntesis: "+a+"+"+b+"="+(a+b)+", luego ×"+c+" → <b>"+v+"</b>.",
+    pi:"Resuelve primero lo que está entre paréntesis."}});
+JO.push(function(){ // N2: prioridad de la multiplicación
+  var a=rnd(2,20),b=rnd(2,9),c=rnd(2,9),v=a+b*c;
+  return{en:a+" + "+b+" × "+c,ok:String(v),d:[v+b,v-b,v+c,v-c],
+    ex:"Primero multiplica: "+b+"×"+c+"="+(b*c)+", luego suma "+a+" → <b>"+v+"</b>.",
+    pi:"Multiplicaciones y divisiones van antes que sumas y restas."}});
+JO.push(function(){ // N3: paréntesis con resta
+  var a=rnd(2,12),b=rnd(5,20),c=rnd(2,b-2),v=a*(b-c);
+  return{en:a+" × ("+b+" − "+c+")",ok:String(v),d:[v+a,v-a,v+(b-c),v-(b-c)],
+    ex:"Paréntesis primero: "+b+"−"+c+"="+(b-c)+", luego ×"+a+" → <b>"+v+"</b>.",
+    pi:"Resuelve primero lo que está entre paréntesis."}});
+JO.push(function(){ // N4: paréntesis alrededor de una multiplicación
+  var a=rnd(2,9),b=rnd(2,9),c=rnd(2,20),v=a*b+c;
+  return{en:"("+a+" × "+b+") + "+c,ok:String(v),d:[v+a,v-a,v+c,v-c],
+    ex:"Paréntesis primero: "+a+"×"+b+"="+(a*b)+", luego +"+c+" → <b>"+v+"</b>.",
+    pi:"Resuelve primero lo que está entre paréntesis."}});
+JO.push(function(){ // N5: paréntesis anidados con división exacta
+  var d=rnd(3,9),k=rnd(2,9),n=d*k;
+  var b=rnd(2,n-2),c=n-b;
+  var a=rnd(2,9),v=a*k;
+  return{en:a+" × (("+b+" + "+c+") ÷ "+d+")",ok:String(v),d:[v+a,v-a,v+k,v-k],
+    ex:"Paréntesis interno: "+b+"+"+c+"="+n+", ÷"+d+" = "+k+", luego ×"+a+" → <b>"+v+"</b>.",
+    pi:"Resuelve paréntesis de adentro hacia afuera."}});
+JO.push(function(){ // N6: varias multiplicaciones y una suma
+  var a=rnd(2,9),b=rnd(2,9),c=rnd(2,9),dd=rnd(2,9),v=a*b+dd*c;
+  return{en:a+" × "+b+" + "+dd+" × "+c,ok:String(v),d:[v+a*b,v-a*b,v+dd*c,v-dd*c],
+    ex:"Primero multiplicas: "+a+"×"+b+"="+(a*b)+" y "+dd+"×"+c+"="+(dd*c)+", luego sumas → <b>"+v+"</b>.",
+    pi:"Haz primero las multiplicaciones y luego las sumas."}});
+JO.push(function(){ // N7: dos paréntesis, resta en el segundo
+  var a=rnd(2,9),b=rnd(2,9),c=rnd(6,20),d=rnd(2,c-3),v=(a+b)*(c-d);
+  return{en:"("+a+" + "+b+") × ("+c+" − "+d+")",ok:String(v),d:[v+(a+b),v-(a+b),v+(c-d),v-(c-d)],
+    ex:"Paréntesis primero: ("+a+"+"+b+")="+(a+b)+" y ("+c+"−"+d+")="+(c-d)+", luego multiplicas → <b>"+v+"</b>.",
+    pi:"Resuelve cada paréntesis y luego multiplica los resultados."}});
+JO.push(function(){ // N8: suma, multiplicación y paréntesis
+  var a=rnd(2,20),b=rnd(2,9),c=rnd(2,9),d=rnd(2,9),v=a+b*(c+d);
+  return{en:a+" + "+b+" × ("+c+" + "+d+")",ok:String(v),d:[v+b,v-b,v+(c+d),v-(c+d)],
+    ex:"Paréntesis primero: "+c+"+"+d+"="+(c+d)+", luego ×"+b+" y al final +"+a+" → <b>"+v+"</b>.",
+    pi:"Orden: paréntesis, multiplicación, suma."}});
+JO.push(function(){ // N9: paréntesis con varias operaciones y división exacta
+  var a,b,c,s,d,ok,t;
+  for(t=0;t<60;t++){
+    a=rnd(2,9);b=rnd(2,9);c=rnd(2,20);s=a*b+c;
+    var divs=divisores(s);d=null;
+    for(var i=0;i<divs.length;i++){if(divs[i]>=4 && divs[i]<=9){d=divs[i];break;}}
+    if(d){ok=s/d;break;}
+  }
+  if(!d){d=4;ok=s;}
+  var en="("+a+" × "+b+" + "+c+") ÷ "+d;
+  return{en:en,ok:String(ok),d:[ok+1,ok-1,ok+2,ok-2],
+    ex:"Paréntesis primero: "+a+"×"+b+"+"+c+"="+s+", ÷"+d+" = <b>"+ok+"</b>.",
+    pi:"Resuelve el paréntesis y luego divide."}});
+JO.push(function(){ // N10: expresión completa con todo
+  var a=rnd(2,9),b=rnd(2,9),c=rnd(2,9),dd=rnd(2,9),e=rnd(4,12),f=rnd(2,e-2);
+  var v=a*(b+c)+dd*(e-f);
+  return{en:a+" × ("+b+" + "+c+") + "+dd+" × ("+e+" − "+f+")",ok:String(v),
+    d:[v+a*(b+c),v-a*(b+c),v+dd*(e-f),v-dd*(e-f)],
+    ex:"Paréntesis primero: "+a+"×("+(b+c)+")="+(a*(b+c))+" y "+dd+"×("+(e-f)+")="+(dd*(e-f))+", luego sumas → <b>"+v+"</b>.",
+    pi:"Resuelve cada paréntesis, multiplica y luego suma."}});
+
 /* ---------- TEMAS ---------- */
 var TEMAS={
   sumas:{nombre:"Sumas",icono:"➕",desc:"De 2 cifras hasta 4 cifras y 3 sumandos",niveles:SU},
   restas:{nombre:"Restas",icono:"➖",desc:"Con llevadas y algún resultado negativo",niveles:RE},
   multis:{nombre:"Multiplicaciones",icono:"✖️",desc:"Tablas hasta 2 cifras × 2 cifras",niveles:MU},
-  divis:{nombre:"Divisiones",icono:"➗",desc:"Exactas y con resto (niveles 9-10)",niveles:DI}
+  divis:{nombre:"Divisiones",icono:"➗",desc:"Exactas y con resto (niveles 9-10)",niveles:DI},
+  multdiv:{nombre:"Múltiplos y Divisores",icono:"🔢",desc:"Múltiplos, divisores, primos, MCD y MCM",niveles:MD},
+  jerarq:{nombre:"Jerarquía de Operaciones",icono:"🧮",desc:"Paréntesis, multiplicación, división, suma y resta",niveles:JO}
 };
 
 /* ---------- opciones (5 en Fácil, 6 en Medio/Difícil) ---------- */
@@ -319,10 +453,118 @@ function withOptions(g,dif){
 
 /* ---------- dificultades 2 y 3: números más grandes, misma explicación ---------- */
 function reescalar(g,dif){
-  var m=g.en.match(/^(\d+) ([+−×÷]) (\d+)(?: ([+−×÷]) (\d+))?$/);
-  if(!m)return g; /* formato inesperado: se queda como está */
+  var en=g.en;
+  var m=en.match(/^(\d+) ([+−×÷]) (\d+)(?: ([+−×÷]) (\d+))?$/);
   var f=dif===2?1.5:2;
   function sc(x){var v=Math.round(x*f);return v>x?v:x+1}
+  var mm;
+  /* ---------- Múltiplos y Divisores (reescalado por dificultad) ---------- */
+  if((mm=en.match(/^¿Cuál es el (\d+)\.º múltiplo de (\d+)\?$/))){
+    var n=parseInt(mm[1],10),x2=sc(parseInt(mm[2],10)),v=n*x2;
+    return{en:"¿Cuál es el "+n+".º múltiplo de "+x2+"?",ok:String(v),d:[v-x2,v+x2,v-1,v+1,v-2],
+      ex:"Los múltiplos de "+x2+" son: "+x2+", "+(2*x2)+", … El "+n+".º es "+n+"×"+x2+" = <b>"+v+"</b>.",
+      pi:"Multiplica "+x2+" × "+n+"."}}
+  if((mm=en.match(/^¿Cuántos divisores tiene (\d+)\?$/))){
+    var x2=sc(parseInt(mm[1],10)),v=numDivisores(x2),ds=divisores(x2);
+    return{en:"¿Cuántos divisores tiene "+x2+"?",ok:String(v),d:[Math.max(1,v-1),v+1,Math.max(1,v-2),v+2,v+3],
+      ex:"Los divisores de "+x2+" son: "+ds.join(", ")+". En total tiene <b>"+v+"</b> divisores.",
+      pi:"Un divisor divide a "+x2+" exacto, sin resto."}}
+  if((mm=en.match(/^¿Cuál es el mayor divisor de (\d+) menor que (\d+)\?$/))){
+    var x2=sc(parseInt(mm[1],10));while(esPrimo(x2))x2++;
+    var v=mayorDivisorPropio(x2),ds=divisores(x2);
+    return{en:"¿Cuál es el mayor divisor de "+x2+" menor que "+x2+"?",ok:String(v),d:[v+1,Math.max(1,v-1),v+2,x2,v+5],
+      ex:"Los divisores de "+x2+" son: "+ds.join(", ")+". El mayor divisor menor que "+x2+" es <b>"+v+"</b>.",
+      pi:"Busca el divisor más grande que no sea el propio "+x2+"."}}
+  if(en==="¿Cuál de estos números es primo?"){
+    var lo=dif===2?30:80,hi=dif===2?150:300,p=primoEn(lo,hi),d=compositosCerca(p,6);
+    return{en:en,ok:String(p),d:d,
+      ex:p+" es primo: solo se divide exactamente entre 1 y <b>"+p+"</b>.",
+      pi:"Un número primo tiene exactamente dos divisores: el 1 y sí mismo."}}
+  if((mm=en.match(/^¿Cuál es el máximo común divisor de (\d+) y (\d+)\?$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),v=mcd(a2,b2);
+    return{en:"¿Cuál es el máximo común divisor de "+a2+" y "+b2+"?",ok:String(v),d:[v+1,Math.max(1,v-1),v+2,Math.max(1,v-2),a2<b2?a2:b2],
+      ex:"El máximo común divisor de "+a2+" y "+b2+" es <b>"+v+"</b>.",
+      pi:"Busca el mayor número que divide a ambos sin resto."}}
+  if((mm=en.match(/^¿Cuál es el mínimo común múltiplo de (\d+) y (\d+)\?$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),v=mcm(a2,b2);
+    return{en:"¿Cuál es el mínimo común múltiplo de "+a2+" y "+b2+"?",ok:String(v),d:[v+1,v-1,a2*b2,v+2,Math.max(1,v-2)],
+      ex:"El mínimo común múltiplo de "+a2+" y "+b2+" es <b>"+v+"</b>.",
+      pi:"Es el menor múltiplo que comparten ambos números."}}
+  if((mm=en.match(/^¿Cuál es el primer múltiplo de (\d+) mayor que (\d+)\?$/))){
+    var x2=sc(parseInt(mm[1],10)),y2=sc(parseInt(mm[2],10)),v=x2*(Math.floor(y2/x2)+1);
+    return{en:"¿Cuál es el primer múltiplo de "+x2+" mayor que "+y2+"?",ok:String(v),d:[v-x2,v+x2,v-1,v+1,y2],
+      ex:"Múltiplos de "+x2+" cerca de "+y2+": "+(v-x2)+", "+v+". El primer múltiplo mayor que "+y2+" es <b>"+v+"</b>.",
+      pi:"Divide "+y2+" entre "+x2+", sube al entero siguiente y multiplica por "+x2+"."}}
+  if((mm=en.match(/^¿Cuál es el resto de (\d+) ÷ (\d+)\?$/))){
+    var x2=sc(parseInt(mm[1],10)),y2=sc(parseInt(mm[2],10)),v=x2%y2;
+    return{en:"¿Cuál es el resto de "+x2+" ÷ "+y2+"?",ok:String(v),d:[v+1,Math.max(0,v-1),v+2,y2-1,Math.max(0,v-2)],
+      ex:x2+" = "+y2+" × "+Math.floor(x2/y2)+" + "+v+". Resto <b>"+v+"</b>."+(v===0?" Así "+y2+" es divisor de "+x2+".":""),
+      pi:"Si el resto es 0, divide exacto: "+y2+" es divisor de "+x2+"."}}
+  /* ---------- Jerarquía de operaciones (reescalado por dificultad) ---------- */
+  if((mm=en.match(/^\((\d+) \+ (\d+)\) × (\d+)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),v=(a2+b2)*c2;
+    return{en:"("+a2+" + "+b2+") × "+c2,ok:String(v),d:[v+c2,v-c2,v+a2,v-a2],
+      ex:"Primero el paréntesis: "+a2+"+"+b2+"="+(a2+b2)+", luego ×"+c2+" → <b>"+v+"</b>.",
+      pi:"Resuelve primero lo que está entre paréntesis."}}
+  if((mm=en.match(/^(\d+) \+ (\d+) × (\d+)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),v=a2+b2*c2;
+    return{en:a2+" + "+b2+" × "+c2,ok:String(v),d:[v+b2,v-b2,v+c2,v-c2],
+      ex:"Primero multiplica: "+b2+"×"+c2+"="+(b2*c2)+", luego suma "+a2+" → <b>"+v+"</b>.",
+      pi:"Multiplicaciones y divisiones van antes que sumas y restas."}}
+  if((mm=en.match(/^(\d+) × \( (\d+) − (\d+)\)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10));
+    while(b2<=c2){b2++;}
+    var v=a2*(b2-c2);
+    return{en:a2+" × ("+b2+" − "+c2+")",ok:String(v),d:[v+a2,v-a2,v+(b2-c2),v-(b2-c2)],
+      ex:"Paréntesis primero: "+b2+"−"+c2+"="+(b2-c2)+", luego ×"+a2+" → <b>"+v+"</b>.",
+      pi:"Resuelve primero lo que está entre paréntesis."}}
+  if((mm=en.match(/^\((\d+) × (\d+)\) \+ (\d+)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),v=a2*b2+c2;
+    return{en:"("+a2+" × "+b2+") + "+c2,ok:String(v),d:[v+a2,v-a2,v+c2,v-c2],
+      ex:"Paréntesis primero: "+a2+"×"+b2+"="+(a2*b2)+", luego +"+c2+" → <b>"+v+"</b>.",
+      pi:"Resuelve primero lo que está entre paréntesis."}}
+  if((mm=en.match(/^(\d+) × \(\((\d+) \+ (\d+)\) ÷ (\d+)\)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),d2=sc(parseInt(mm[4],10));
+    var s2=b2+c2;
+    while(s2%d2!==0){c2++;s2=b2+c2;}
+    var k2=s2/d2, v=a2*k2;
+    return{en:a2+" × (("+b2+" + "+c2+") ÷ "+d2+")",ok:String(v),d:[v+a2,v-a2,v+k2,v-k2],
+      ex:"Paréntesis interno: "+b2+"+"+c2+"="+s2+", ÷"+d2+" = "+k2+", luego ×"+a2+" → <b>"+v+"</b>.",
+      pi:"Resuelve paréntesis de adentro hacia afuera."}}
+  if((mm=en.match(/^(\d+) × (\d+) \+ (\d+) × (\d+)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),dd2=sc(parseInt(mm[4],10)),v=a2*b2+dd2*c2;
+    return{en:a2+" × "+b2+" + "+dd2+" × "+c2,ok:String(v),d:[v+a2*b2,v-a2*b2,v+dd2*c2,v-dd2*c2],
+      ex:"Primero multiplicas: "+a2+"×"+b2+"="+(a2*b2)+" y "+dd2+"×"+c2+"="+(dd2*c2)+", luego sumas → <b>"+v+"</b>.",
+      pi:"Haz primero las multiplicaciones y luego las sumas."}}
+  if((mm=en.match(/^\((\d+) \+ (\d+)\) × \( (\d+) − (\d+)\)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),dd2=sc(parseInt(mm[4],10));
+    while(c2<=dd2){c2++;}
+    var v=(a2+b2)*(c2-dd2);
+    return{en:"("+a2+" + "+b2+") × ("+c2+" − "+dd2+")",ok:String(v),d:[v+(a2+b2),v-(a2+b2),v+(c2-dd2),v-(c2-dd2)],
+      ex:"Paréntesis primero: ("+a2+"+"+b2+")="+(a2+b2)+" y ("+c2+"−"+dd2+")="+(c2-dd2)+", luego multiplicas → <b>"+v+"</b>.",
+      pi:"Resuelve cada paréntesis y luego multiplica los resultados."}}
+  if((mm=en.match(/^(\d+) \+ (\d+) × \( (\d+) \+ (\d+)\)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),d2=sc(parseInt(mm[4],10)),v=a2+b2*(c2+d2);
+    return{en:a2+" + "+b2+" × ("+c2+" + "+d2+")",ok:String(v),d:[v+b2,v-b2,v+(c2+d2),v-(c2+d2)],
+      ex:"Paréntesis primero: "+c2+"+"+d2+"="+(c2+d2)+", luego ×"+b2+" y al final +"+a2+" → <b>"+v+"</b>.",
+      pi:"Orden: paréntesis, multiplicación, suma."}}
+  if((mm=en.match(/^\((\d+) × (\d+) \+ (\d+)\) ÷ (\d+)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),d2=sc(parseInt(mm[4],10));
+    var s2=a2*b2+c2;
+    while(s2%d2!==0){c2++;s2=a2*b2+c2;}
+    var v=s2/d2;
+    return{en:"("+a2+" × "+b2+" + "+c2+") ÷ "+d2,ok:String(v),d:[v+1,v-1,v+2,v-2],
+      ex:"Paréntesis primero: "+a2+"×"+b2+"+"+c2+"="+s2+", ÷"+d2+" = <b>"+v+"</b>.",
+      pi:"Resuelve el paréntesis y luego divide."}}
+  if((mm=en.match(/^(\d+) × \( (\d+) \+ (\d+)\) \+ (\d+) × \( (\d+) − (\d+)\)$/))){
+    var a2=sc(parseInt(mm[1],10)),b2=sc(parseInt(mm[2],10)),c2=sc(parseInt(mm[3],10)),dd2=sc(parseInt(mm[4],10)),e2=sc(parseInt(mm[5],10)),f2=sc(parseInt(mm[6],10));
+    while(e2<=f2){e2++;}
+    var v=a2*(b2+c2)+dd2*(e2-f2);
+    return{en:a2+" × ("+b2+" + "+c2+") + "+dd2+" × ("+e2+" − "+f2+")",ok:String(v),
+      d:[v+a2*(b2+c2),v-a2*(b2+c2),v+dd2*(e2-f2),v-dd2*(e2-f2)],
+      ex:"Paréntesis primero: "+a2+"×("+(b2+c2)+")="+(a2*(b2+c2))+" y "+dd2+"×("+(e2-f2)+")="+(dd2*(e2-f2))+", luego sumas → <b>"+v+"</b>.",
+      pi:"Resuelve cada paréntesis, multiplica y luego suma."}}
+  if(!m)return g; /* formato inesperado: se queda como está */
   var a=parseInt(m[1],10),op=m[2],b=parseInt(m[3],10),c=m[5]!=null?parseInt(m[5],10):null;
   var en,ok,ex,pi;
   if(op==="+"){
